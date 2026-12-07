@@ -28,7 +28,49 @@
     [9, "Full", "No", "Burger", ">60", 0], [10, "Full", "Yes", "Italian", "10–30", 0], [11, "None", "No", "Thai", "0–10", 0], [12, "Full", "Yes", "Burger", "30–60", 1]];
   const restTable = (hlRow) => T(["#", "Patrons", "Hungry", "Type", "Wait est.", "WillWait"],
     REST.map((r) => ({ _cls: hlRow && hlRow(r) ? "hi" : "", cells: [r[0], r[1], r[2], r[3], r[4], r[5] ? '<b class="vk">Yes</b>' : '<b class="vx">No</b>'] })));
-  window.CH19 = { dots, grp, calc, entTable, restTable, ent, r3, REST };
+
+  /* ---------------- the shared Northgate data card (12 past patients) ----------------
+     id, fever, temp °C, WBC per µL, RLQ pain, hours since symptoms began, appendicitis (label) */
+  const NG = [
+    [1, 1, 38.6, 14500, 1, 18, 1], [2, 0, 37.0, 15200, 0, 20, 0], [3, 1, 38.2, 12000, 1, 12, 1], [4, 0, 36.9, 14700, 0, 48, 0],
+    [5, 1, 38.9, 16500, 1, 20, 1], [6, 0, 37.1, 8200, 0, 6, 0], [7, 1, 38.4, 9000, 0, 36, 0], [8, 0, 37.3, 13800, 1, 10, 1],
+    [9, 0, 36.8, 7500, 1, 72, 0], [10, 1, 38.7, 12500, 1, 30, 0], [11, 0, 37.0, 6900, 0, 4, 0], [12, 1, 38.3, 15800, 1, 16, 1]];
+  const yn = (v) => (v ? "Yes" : "No");
+  const ngProb = (p) => 1 / (1 + Math.exp(-(-8 + 2 * p[4] + p[1] + 0.38 * p[3] / 1000)));
+  /* opts: rows (ids to show), hl (ids to highlight), split {train:[ids], test:[ids]}, roles (true = colour inputs/label),
+     extra: [{h: header, f: (p) => cell}], hideLabel, labelHead */
+  function ngTable(o) {
+    o = o || {};
+    const rows = NG.filter((p) => !o.rows || o.rows.includes(p[0]));
+    const ih = (t) => (o.roles ? `<th class="in">${t}</th>` : `<th>${t}</th>`);
+    const head = `<tr><th>Patient</th>${ih("Fever")}${ih("Temp °C")}${ih("WBC / µL")}${ih("RLQ pain")}${ih("Hours since symptoms")}${o.hideLabel ? "" : o.roles ? `<th class="lab">${o.labelHead || "Appendicitis? (label)"}</th>` : `<th>${o.labelHead || "Appendicitis?"}</th>`}${(o.extra || []).map((e) => `<th>${e.h}</th>`).join("")}</tr>`;
+    const body = rows.map((p) => {
+      const cls = o.hl && o.hl.includes(p[0]) ? "hi" : o.split ? (o.split.test.includes(p[0]) ? "tst" : "trn") : "";
+      return `<tr${cls ? ` class="${cls}"` : ""}><td><b>P${p[0]}</b></td><td>${yn(p[1])}</td><td>${p[2].toFixed(1)}</td><td>${p[3].toLocaleString("en-US")}</td><td>${yn(p[4])}</td><td>${p[5]}</td>${o.hideLabel ? "" : `<td class="lab ${p[6] ? "y" : "n"}">${o.hideLabel ? "?" : yn(p[6])}</td>`}${(o.extra || []).map((e) => `<td>${e.f(p)}</td>`).join("")}</tr>`;
+    }).join("");
+    return `<div class="tbl-wrap"><table class="tt dc"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  }
+  function dataCard(open) {
+    return `<details class="datacard"${open ? " open" : ""}><summary>📋 Data card: Northgate's 12 past patients (used in every section)</summary>
+      <p class="legend">Each row is one past patient. The first five columns are what the nurse records at check-in (the <b>inputs</b>, x). The last column was confirmed later by surgery (the <b>label</b>, y). Maria Santos, the new patient, is not in the table: she's the one we want to predict.</p>
+      ${ngTable({ roles: true })}
+      <p class="legend">5 of the 12 had appendicitis (P1, P3, P5, P8, P12). RLQ = right-lower-quadrant pain. WBC = white-cell count. Maria: fever, 38.4 °C, WBC 15,000, RLQ pain, 14 hours.</p></details>`;
+  }
+  /* small scatter plot. pts: [{x, y, c (fill), t (label), ring}] in data units */
+  function scatter(o) {
+    const W = o.w || 360, Hh = o.h || 240, L = 46, B = 34, R = 12, Tp = 12;
+    const X = (x) => L + ((x - o.xr[0]) / (o.xr[1] - o.xr[0])) * (W - L - R), Y = (y) => Hh - B - ((y - o.yr[0]) / (o.yr[1] - o.yr[0])) * (Hh - B - Tp);
+    let s = `<svg viewBox="0 0 ${W} ${Hh}" class="ptree" style="max-width:${W * 1.25}px;width:100%;display:block;margin:0 auto" role="img" aria-label="${o.aria || "scatter plot"}"><line x1="${L}" y1="${Hh - B}" x2="${W - R}" y2="${Hh - B}" stroke="#7a8699"/><line x1="${L}" y1="${Hh - B}" x2="${L}" y2="${Tp}" stroke="#7a8699"/>`;
+    (o.xt || []).forEach((t) => (s += `<text x="${X(t)}" y="${Hh - B + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${t.toLocaleString("en-US")}</text>`));
+    (o.yt || []).forEach((t) => (s += `<text x="${L - 5}" y="${Y(t) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${t.toLocaleString("en-US")}</text>`));
+    s += `<text x="${(L + W - R) / 2}" y="${Hh - 4}" font-size="12" text-anchor="middle" fill="#44516a">${o.xlab}</text><text x="12" y="${(Tp + Hh - B) / 2}" font-size="12" text-anchor="middle" fill="#44516a" transform="rotate(-90 12 ${(Tp + Hh - B) / 2})">${o.ylab}</text>`;
+    if (o.under) s += o.under(X, Y);
+    o.pts.forEach((p) => { s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r || 7}" fill="${p.c}" ${p.ring ? `stroke="${p.ring}" stroke-width="3"` : 'stroke="#fff" stroke-width="1"'}/>`; if (p.t) s += `<text x="${X(p.x) + (p.left ? -9 : 9)}" y="${Y(p.y) + (p.below ? 16 : p.mid ? 4 : -6)}" font-size="11" fill="#17284a"${p.left ? ' text-anchor="end"' : ""}>${p.t}</text>`; });
+    if (o.over) s += o.over(X, Y);
+    return s + "</svg>";
+  }
+  const GREEN = "#2e8b57", RED = "#c8492a", GREY = "#9aa3af", AMBER = "#d08a00", BLUE = "#3b82c4", PURPLE = "#7c5cc4";
+  window.CH19 = { dots, grp, calc, entTable, restTable, ent, r3, REST, NG, ngTable, dataCard, scatter, ngProb, yn, GREEN, RED, GREY, AMBER, BLUE, PURPLE };
 
   /* ======================================================================
      19.3 — entropy, information gain, growing the restaurant tree
@@ -151,15 +193,15 @@
   /* ======================================================================
      19.7 — k-NN with and without scaling
      ====================================================================== */
-  const KR = [["A", "38.6", "14,500", "Yes", "500", "0.059"], ["B", "37.0", "15,200", "No", "200", "0.350"], ["C", "38.2", "12,000", "Yes", "3,000", "0.194"], ["D", "36.9", "14,700", "No", "300", "0.376"], ["E", "38.9", "16,500", "Yes", "1,500", "0.156"]];
+  const KR = [["P1", "38.6", "14,500", "Yes", "500", "0.059"], ["P2", "37.0", "15,200", "No", "200", "0.350"], ["P3", "38.2", "12,000", "Yes", "3,000", "0.194"], ["P4", "36.9", "14,700", "No", "300", "0.376"], ["P5", "38.9", "16,500", "Yes", "1,500", "0.156"]];
   const kt = (cols, hl) => T(["Patient", "Temp", "WBC", "Appendicitis?"].concat(cols.map((c) => ["Distance (raw)", "Distance (scaled)"][c])), KR.map((r) => ({ _cls: hl.includes(r[0]) ? "hi" : "", cells: r.slice(0, 4).concat(cols.map((c) => r[4 + c])) })));
   const KNN = { id: "knn", kicker: "Trace 1 · k-nearest neighbours", title: "Maria's three nearest neighbours, before and after scaling",
     intro: `<p>Maria: 38.4 °C, white-cell count 15,000/µL. We use k = 3.</p>`,
     steps: [
-      { html: kt([], []), say: `<p>Five stored patients with known outcomes.</p>` },
+      { html: kt([], []), say: `<p>Patients P1–P5 from the data card, with their known outcomes.</p>` },
       { ask: "Compute the raw distances. Which feature dominates?", html: kt([0], []), say: `<p>WBC differences are hundreds or thousands; temperature differences are under 2. The raw distance is essentially the WBC difference.</p>` },
-      { ask: "The 3 nearest by raw distance, and their vote?", html: kt([0], ["B", "D", "A"]), say: `<p>B (200), D (300), A (500): No, No, Yes → <b>No</b>.</p>` },
-      { ask: "Now scale both features to 0–1 (temp: (t − 36)/4; WBC: (w − 4,000)/16,000). Nearest 3?", html: kt([0, 1], ["A", "E", "C"]), say: `<p>A (0.059), E (0.156), C (0.194): Yes, Yes, Yes → <b>Yes</b>. Patients B and D had similar WBC but normal temperatures; once temperature counts fairly, they are no longer close.</p>` },
+      { ask: "The 3 nearest by raw distance, and their vote?", html: kt([0], ["P2", "P4", "P1"]), say: `<p>P2 (200), P4 (300), P1 (500): No, No, Yes → <b>No</b>.</p>` },
+      { ask: "Now scale both features to 0–1 (temp: (t − 36)/4; WBC: (w − 4,000)/16,000). Nearest 3?", html: kt([0, 1], ["P1", "P5", "P3"]), say: `<p>P1 (0.059), P5 (0.156), P3 (0.194): Yes, Yes, Yes → <b>Yes</b>. Patients P2 and P4 had similar WBC but normal temperatures; once temperature counts fairly, they are no longer close.</p>` },
       { html: calc(["Raw: No · Scaled: Yes"]), say: `<p>Same patient, same data, opposite answer. Always scale features before a distance-based method.</p>` }
     ] };
 

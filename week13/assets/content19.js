@@ -11,6 +11,7 @@ window.LAB_MODULES.push(
   label: "Start", title: "Welcome: Learning from Examples",
   blurb: "Why we let agents learn from examples instead of programming every rule, and the two running examples: the restaurant and Northgate General.",
   learn: K.top("Intro", "Learning from Examples", 8, ["say why some rules are learned instead of programmed", "name the two running examples and what each predicts", "explain why learning is a guess from a few examples"]) + `
+${C.dataCard(false)}
 ${K.big(`Until now, our agents ran on knowledge a person typed in: search heuristics, logical rules, probability tables. In this chapter the agent builds its own rule by looking at <b>examples whose answers are known</b>, then uses that rule on cases it has never seen.`)}
 <h3>1. Why learn at all?</h3>
 <p>Two reasons. First, nobody can foresee every situation: new patients, new diseases and new hospitals keep appearing. Second, some skills can't be written down even by experts. You recognise a friend's face instantly, but you couldn't write the steps. When writing the rule is impossible, we show the computer examples and let it find the rule.</p>
@@ -18,6 +19,8 @@ ${K.fig(K.flow([["Examples", "situations + correct answers"], ["Learning algorit
 <h3>2. Two worlds, all chapter long</h3>
 <div class="two"><div>${K.plain(`<b>The restaurant (textbook).</b> Ten facts describe a visit (is it full? are we hungry? what type of food? …). The answer to predict: <b>will we wait for a table?</b> We have 12 past visits with their answers.`)}</div>
 <div>${K.ng(`<b>Northgate General (fictional).</b> Dr. James Okafor and Nurse Priya Mehta screen patients like Maria Santos for appendicitis. The facts are symptoms and lab values (fever, RLQ pain, white-cell count). The answer: <b>did surgery confirm appendicitis?</b>`)}</div></div>
+<p><b>Meet the data.</b> Throughout the lab we'll use the same 12 past Northgate patients. The card is at the top of every reading; open it any time.</p>
+${C.dataCard(true)}
 <h3>3. Learning is a disciplined guess</h3>
 <p>Ten restaurant facts can combine into 9,216 different situations. We know the answer for 12 of them. Any rule we learn is a guess about the other 9,204. This guess from a few examples to a general rule is called <b>induction</b>. Every method in the chapter (trees, lines, neighbours, committees) is a different way to make that guess responsibly, and section 19.4 shows how to check whether the guess is any good.</p>
 ${K.tryit("Why can't the agent simply store the 12 restaurant examples and look up the answer?", "Almost every new visit is a situation it has never seen (12 known out of 9,216 possible). A lookup table has no answer for those; a learned rule does.")}
@@ -34,6 +37,7 @@ ${K.recap(["Learning = building a rule from examples with known answers.", "We l
   label: "19.1–19.2", title: "Forms of Learning and Supervised Learning",
   blurb: "Three kinds of feedback, the flashcard picture of supervised learning, and the two ways a learned rule goes wrong: bias and variance.",
   learn: K.top("19.1–19.2", "Forms of Learning and Supervised Learning", 15, ["tell supervised, unsupervised and reinforcement learning apart", "use the words example, label, hypothesis, training set and test set", "explain bias, variance, underfitting and overfitting with a picture"]) + `
+${C.dataCard(false)}
 ${K.big(`In <b>supervised learning</b> every training example comes with its correct answer, like a flashcard with the answer on the back. The learner looks for a rule <b>h</b> that gets the cards right, but what really matters is how h does on <b>new</b> cards. A rule that is too simple misses the pattern (<b>bias</b>); a rule that is too flexible chases noise (<b>variance</b>).`)}
 <h3>1. Three kinds of feedback</h3>
 ${T(["Kind", "What the learner gets", "Everyday picture", "Example"], [
@@ -41,16 +45,30 @@ ${T(["Kind", "What the learner gets", "Everyday picture", "Example"], [
   ["<b>Unsupervised</b>", "Examples only, no answers", "Sorting a junk drawer into piles nobody named", "Grouping millions of photos into clusters"],
   ["<b>Reinforcement</b>", "A reward or penalty, often only at the end", "Learning a game by playing it", "A chess program told only win or lose"]])}
 <p>This chapter is about supervised learning. The quick test: <i>does each example come with its correct answer?</i> If yes, it's supervised.</p>
+<h4>What each kind looks like on our data</h4>
+<p><b>Supervised.</b> The rows come with their answers. The blue columns are the <b>inputs</b> (predictor variables, x); the green column is the <b>label</b> (y). A supervised learner studies rows like these and learns how the inputs predict the label.</p>
+${C.ngTable({ roles: true, rows: [1, 2, 3, 6, 7, 8] })}
+<p><b>Unsupervised.</b> Hide the label column and keep only two inputs, temperature and white-cell count. An unsupervised method (here k-means with 2 groups, on scaled values) looks for patients who resemble each other and forms groups on its own:</p>
+<div class="fig-row"><div>${K.fig(C.scatter({ xr: [36.5, 39.2], yr: [6000, 17500], xt: [37, 38, 39], yt: [8000, 12000, 16000], xlab: "Temperature °C", ylab: "WBC / µL", aria: "patients before clustering",
+  pts: C.NG.map((p) => ({ x: p[2], y: p[3], c: C.GREY, t: "P" + p[0], below: [4, 11].includes(p[0]) })) }), "Before: 12 unlabelled patients. Nobody says which is which.")}</div>
+<div>${K.fig(C.scatter({ xr: [36.5, 39.2], yr: [6000, 17500], xt: [37, 38, 39], yt: [8000, 12000, 16000], xlab: "Temperature °C", ylab: "WBC / µL", aria: "patients after clustering",
+  pts: C.NG.map((p) => ({ x: p[2], y: p[3], c: [6, 7, 9, 11].includes(p[0]) ? C.PURPLE : C.BLUE, t: "P" + p[0], below: [4, 11].includes(p[0]) })) }), "After: two groups found. Purple = low white-cell count (P6, P7, P9, P11); blue = the rest.")}</div></div>
+<p>Compare with the label: all four purple patients turned out <b>not</b> to have appendicitis, and all five appendicitis patients are blue, but the blue group also contains P2, P4 and P10, who didn't. The algorithm found a real pattern (low WBC) without being told the answer, but a cluster is not a diagnosis.</p>
+<p><b>Reinforcement.</b> There's no table of right answers at all, just actions and a reward at the end:</p>
+${K.fig(K.flow([["Move 1", "no feedback"], ["Move 2", "no feedback"], ["Move 3", "no feedback"], ["… Move 40", ""], ["Game over", "+1 win", "ok"]]), "A chess program learns only from the final result, and must work out which moves deserve the credit.")}
 <h3>2. The vocabulary of supervised learning</h3>
 <ul><li>An <b>example</b> is one pair (x, y). <b>x</b> is the input: the facts about one case (Maria's fever, RLQ pain, white-cell count). <b>y</b> is the output, also called the <b>label</b> or <b>ground truth</b>: the confirmed answer.</li>
 <li>The unknown true rule that produced the answers is written <b>f</b>. We never see f; we only see examples of it.</li>
 <li>The learner chooses a <b>hypothesis h</b> from a <b>hypothesis space H</b>: the family of rules it is willing to consider, for example "all straight lines" or "all decision trees".</li>
 <li>A hypothesis that gets every training example right is <b>consistent</b>. That is nice but not the goal. The goal is <b>generalization</b>: doing well on a separate <b>test set</b> the learner never saw.</li></ul>
 ${K.fig(K.flow([["Training set", "(x, y) pairs"], ["Learner", "searches H", "hl"], ["Hypothesis h", ""], ["Test set", "new cases: the real score", "ok"]]), "Training builds h; the test set judges it.")}
+<p>On the data card, we might train on patients P1–P9 (blue rows) and hold back P10–P12 (orange rows) as the test set. The learner never sees the orange rows' labels; we use them only to score the finished rule.</p>
+${C.ngTable({ roles: true, split: { test: [10, 11, 12] } })}
+<p class="legend"><span><i style="background:#cfe0ff"></i>training rows (P1–P9)</span><span><i style="background:#ffd9bd"></i>test rows (P10–P12)</span></p>
 ${K.analogy(`A student who memorizes last year's exam can score 100% on it and still fail this year's. Training accuracy is last year's exam; test accuracy is this year's.`)}
 <h3>3. Two ways a rule goes wrong</h3>
 <p>Look at seven data points with a roughly straight upward trend:</p>
-${K.fig(`<svg viewBox="0 0 520 210" class="ptree" role="img" aria-label="three fits to the same points"><line x1="30" y1="190" x2="500" y2="190" stroke="#7a8699"/><line x1="30" y1="190" x2="30" y2="10" stroke="#7a8699"/>
+${K.fig(`<svg viewBox="0 0 520 210" class="ptree pfig" role="img" aria-label="three fits to the same points"><line x1="30" y1="190" x2="500" y2="190" stroke="#7a8699"/><line x1="30" y1="190" x2="30" y2="10" stroke="#7a8699"/>
 ${[[60, 160], [125, 150], [190, 120], [255, 125], [320, 90], [385, 95], [450, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#d08a00"/>`).join("")}
 <line x1="40" y1="117" x2="480" y2="117" stroke="#c8492a" stroke-width="3"/><line x1="40" y1="168" x2="480" y2="55" stroke="#2e8b57" stroke-width="3"/>
 <polyline fill="none" stroke="#6d4fc2" stroke-width="2.5" points="60,160 92,185 125,150 158,95 190,120 222,160 255,125 288,60 320,90 352,140 385,95 418,20 450,60"/>
@@ -78,6 +96,7 @@ ${K.recap(["Supervised = every example has its answer (label).", "h is chosen fr
   label: "19.3", title: "Learning Decision Trees",
   blurb: "A flowchart of yes/no questions, grown from examples by asking the question with the highest information gain first.",
   learn: K.top("19.3", "Learning Decision Trees", 20, ["read a decision tree and use it to classify a new case", "compute the entropy of a group from its counts", "compute the information gain of a question and pick the best one", "explain why trees overfit and how pruning helps"]) + `
+${C.dataCard(false)}
 ${K.big(`A decision tree is a flowchart of questions. To <b>learn</b> one from examples, the computer asks: which single question splits the examples into the purest groups? It asks that question first, then repeats inside each group. <b>Entropy</b> measures how mixed a group is; <b>information gain</b> measures how much a question reduces that mix.`)}
 
 <h3>1. Reading a tree</h3>
@@ -116,7 +135,14 @@ ${K.watch(`Entropy measures how <b>mixed</b> a group is, not which answer wins. 
 ${C.calc(["Remainder = 4/10 × 0 + 6/10 × 0.918 = 0 + 0.551 = 0.551", "Gain = 0.971 − 0.551 = <b>0.420 bits</b>"])}
 <p>A question that leaves both groups at 3 pass / 2 fail, as mixed as the parent, has a remainder of 0.971 and a gain of <b>0</b>. The tree compares the gains of all the questions it could ask and picks the largest.</p>
 <p>On the restaurant data, <b>Patrons</b> has the highest gain, 0.541 bits, because None (0 yes / 2 no) and Some (4 / 0) are pure; <b>Type</b> has a gain of 0, because every food type is 50/50. So the tree asks Patrons first and never bothers with Type at the root.</p>
-${K.ng(`Among 20 past patients, 8 had appendicitis. Split on <b>right-lower-quadrant (RLQ) pain</b>: with pain, 7 had it and 2 didn't; without pain, 1 had it and 10 didn't. Split on <b>fever</b>: 5 / 5 with fever, 3 / 7 without. RLQ pain gains about <b>0.385</b> bits, fever only about <b>0.030</b>. That's why the Northgate tree asks about RLQ pain first. You'll compute both in Try it.`)}
+${K.ng(`In a larger set of 20 past patients, 8 had appendicitis. Split on <b>right-lower-quadrant (RLQ) pain</b>: with pain, 7 had it and 2 didn't; without pain, 1 had it and 10 didn't. Split on <b>fever</b>: 5 / 5 with fever, 3 / 7 without. RLQ pain gains about <b>0.385</b> bits, fever only about <b>0.030</b>. That's why the Northgate tree asks about RLQ pain first. You'll compute both in Try it.`)}
+<h4>Growing a tree on the data card</h4>
+<p>The 12 patients: 5 with appendicitis, 7 without, so the starting entropy is H(5, 7) = <b>0.980</b>. Score each yes/no question:</p>
+${T(["Question", "Yes group", "No group", "Gain"], [{ _cls: "hi", cells: ["RLQ pain?", "P1, P3, P5, P8, P9, P10, P12: 5 yes / 2 no", "P2, P4, P6, P7, P11: 0 / 5 (pure)", "<b>0.476</b>"] },
+  ["WBC above 10,000?", "5 / 3", "0 / 4", "0.344"], ["Symptoms began within 24 h?", "5 / 3", "0 / 4", "0.344"], ["Fever?", "4 / 2", "1 / 5", "0.196"]])}
+<p>RLQ pain wins and becomes the root. Its No branch is already pure (a leaf: <b>No</b>). The Yes branch still mixes 5 yes with 2 no (P9 and P10), so the recipe repeats inside it. There, “symptoms began within 24 hours?” separates them perfectly: P1, P3, P5, P8, P12 (10–20 hours) had appendicitis; P9 (72 h) and P10 (30 h) didn't. Gain inside that branch: 0.863, all of its uncertainty.</p>
+${K.fig(K.tree(460, 220, { r: [230, 30, "RLQ pain?"], n: [100, 115, "No", "P2 P4 P6 P7 P11", "bad", 150], h: [350, 115, "Within 24 h?", "", "", 130], y: [270, 200, "Yes", "P1 P3 P5 P8 P12", "ok", 150], n2: [420, 200, "No", "P9 P10", "bad", 80] },
+  [["r", "n", "no"], ["r", "h", "yes"], ["h", "y", "yes"], ["h", "n2", "no"]], 110, 40), "The tree grown from the data card. Maria (RLQ pain, 14 hours) → <b>Yes</b>.")}
 ${K.tryit("A question splits 10 examples into two groups of 5, and each group is 5 yes / 0 no or 0 yes / 5 no. The parent was 5 / 5. What is the gain?", "Parent entropy = 1. Both groups are pure, so the remainder is 0. Gain = 1 − 0 = <b>1 bit</b>, the best possible: one question settles everything.")}
 
 <h3>5. Gini impurity: a faster cousin</h3>
@@ -142,6 +168,7 @@ ${K.recap(["A decision tree classifies by asking questions from the root down to
   label: "19.4", title: "Model Selection and Optimization",
   blurb: "Train, validation and test sets; k-fold cross-validation; loss functions that charge more for worse mistakes; and regularization, the simplicity dial.",
   learn: K.top("19.4", "Model Selection and Optimization", 22, ["explain why we need separate training, validation and test sets", "compute a k-fold cross-validation estimate", "compare models with a loss function where mistakes have different costs", "explain regularization, λ, and the difference between L1 and L2"]) + `
+${C.dataCard(false)}
 ${K.big(`To choose a model honestly, judge it on data it didn't learn from. Cross-validation does this efficiently. A <b>loss function</b> scores mistakes by what they cost, and <b>regularization</b> adds a penalty for complexity, so the model with the lowest total cost is accurate enough and simple enough.`)}
 <h3>1. Three separate piles of data</h3>
 ${T(["Pile", "Used for", "Analogy"], [["<b>Training set</b>", "fitting the model (learning the weights, growing the tree)", "the textbook you study from"], ["<b>Validation set</b>", "comparing models and tuning settings (hyperparameters)", "practice quizzes"], ["<b>Test set</b>", "one final, honest score, used once at the end", "the final exam, kept sealed"]])}
@@ -149,9 +176,19 @@ ${T(["Pile", "Used for", "Analogy"], [["<b>Training set</b>", "fitting the model
 <h3>2. k-fold cross-validation</h3>
 <p>With little data, a single validation pile is small and its score is luck-prone. <b>k-fold cross-validation</b> reuses the data: split it into k equal chunks; train on k − 1 chunks and score on the remaining one; rotate until every chunk has been the quiz once; average the k scores.</p>
 ${K.fig(T(["", "Chunk 1", "Chunk 2", "Chunk 3", "Chunk 4", "Chunk 5", "Score"], [1, 2, 3, 4, 5].map((r) => [`Round ${r}`].concat([1, 2, 3, 4, 5].map((c) => (c === r ? "<b>quiz</b>" : "train"))).concat([["80%", "84%", "78%", "82%", "86%"][r - 1]]))), "5-fold cross-validation. Estimate = (80 + 84 + 78 + 82 + 86) / 5 = <b>82%</b>.")}
+<p>On the 12-patient data card, 4-fold cross-validation uses chunks of 3 patients:</p>
+${T(["Round", "Train on", "Quiz on"], [["1", "P4 – P12", "<b>P1, P2, P3</b>"], ["2", "P1 – P3, P7 – P12", "<b>P4, P5, P6</b>"], ["3", "P1 – P6, P10 – P12", "<b>P7, P8, P9</b>"], ["4", "P1 – P9", "<b>P10, P11, P12</b>"]])}
+<p>Every patient is quizzed exactly once, and never by a model that trained on them.</p>
 ${K.tryit("Model A scores 80, 84, 78, 82, 86 (average 82). Model B scores 91, 62, 88, 70, 94 (average 81). Which would you trust more?", "Model A. Its average is a little higher and its scores barely move from fold to fold. B's scores swing from 62 to 94: its performance depends heavily on which patients it happens to see (high variance).")}
 <h3>3. Picking the right complexity</h3>
-<p>As a model grows more complex, its training error keeps falling. Its validation error falls at first, then rises again once it starts memorizing noise: a U-shape. Choose the complexity at the bottom of the <b>validation</b> curve, not the training curve. (Section 19.8 shows an exception: some very flexible models, like boosted ensembles, keep improving.)</p>
+<p>As a model grows more complex, its training error keeps falling. Its validation error falls at first, then rises again once it starts memorizing noise: a U-shape. Choose the complexity at the bottom of the <b>validation</b> curve, not the training curve.</p>
+${K.fig(`<svg viewBox="0 0 440 210" class="ptree pfig" role="img" aria-label="training and validation error against complexity"><line x1="40" y1="180" x2="425" y2="180" stroke="#7a8699"/><line x1="40" y1="180" x2="40" y2="12" stroke="#7a8699"/>
+<polyline fill="none" stroke="#3b82c4" stroke-width="3" points="${Array.from({ length: 31 }, (_, i) => { const x = i / 3; return `${40 + x * 37},${180 - 150 * (0.45 * Math.exp(-0.35 * x) + 0.02) / 0.55}`; }).join(" ")}"/>
+<polyline fill="none" stroke="#d08a00" stroke-width="3" points="${Array.from({ length: 31 }, (_, i) => { const x = i / 3; return `${40 + x * 37},${180 - 150 * (0.45 * Math.exp(-0.35 * x) + 0.07 + 0.0032 * x * x) / 0.55}`; }).join(" ")}"/>
+<line x1="${40 + 5 * 37}" y1="30" x2="${40 + 5 * 37}" y2="180" stroke="#2e8b57" stroke-dasharray="5 4"/><text x="${44 + 5 * 37}" y="40" font-size="12" fill="#2e8b57">sweet spot</text>
+<text x="420" y="150" font-size="12" text-anchor="end" fill="#3b82c4">training error</text><text x="420" y="75" font-size="12" text-anchor="end" fill="#d08a00">validation error</text>
+<text x="60" y="196" font-size="11" fill="#6b7280">simple (underfit)</text><text x="420" y="196" font-size="11" text-anchor="end" fill="#6b7280">complex (overfit)</text></svg>`, "Training error keeps falling; validation error falls, then rises. Pick the bottom of the orange curve.")}
+<p> (Section 19.8 shows an exception: some very flexible models, like boosted ensembles, keep improving.)</p>
 <h3>4. Loss functions: not all mistakes cost the same</h3>
 <p>Accuracy counts every mistake as 1. A <b>loss function</b> lets a missed appendicitis cost more than a false alarm.</p>
 ${K.ng(`Say a missed case costs 10 and a false alarm costs 1. Model A: 3 misses + 2 false alarms → 3 × 10 + 2 × 1 = <b>32</b>. Model B: 1 miss + 10 false alarms → 10 + 10 = <b>20</b>. B is better for patients even though it makes more mistakes (11 against 5).`)}
@@ -180,6 +217,7 @@ ${K.recap(["Train on the training set, tune on validation, report the test set o
   label: "19.5", title: "The Theory of Learning",
   blurb: "PAC learning: how many examples we need before a rule that fits them is probably close to the truth.",
   learn: K.top("19.5", "The Theory of Learning", 15, ["explain what “probably approximately correct” means", "say what ε, δ and |H| control", "use the PAC formula to estimate how many examples are needed", "explain why a huge hypothesis space needs too many examples"]) + `
+${C.dataCard(false)}
 ${K.big(`If a rule fits enough <b>random</b> examples, it is unlikely to be badly wrong, because a bad rule would have to get lucky on every one of them. PAC learning turns that into a number: how many examples are enough for a chosen accuracy and confidence.`)}
 <h3>1. The idea: a food inspector</h3>
 ${K.analogy(`An inspector can't taste every dish a kitchen will ever serve. But if 30 randomly chosen dishes are all fine, a bad kitchen would have had to get lucky 30 times in a row. That is unlikely, so the inspector can be fairly confident the kitchen is good.`)}
@@ -190,7 +228,7 @@ ${K.analogy(`An inspector can't taste every dish a kitchen will ever serve. But 
 <h3>3. Why bad rules get caught</h3>
 <p>A “bad” rule has true error above ε. On one random example it is right with probability at most 1 − ε. To survive N examples it must be right N times in a row: probability at most ${f("(1 − ε)ᴺ")}.</p>
 ${C.calc(["ε = 0.1: survives 10 examples with probability 0.9¹⁰ = 0.35", "20 examples: 0.9²⁰ = 0.12", "50 examples: 0.9⁵⁰ = <b>0.005</b>"])}
-${K.fig(T(["Examples N", "10", "20", "30", "50"], [["Chance a bad rule (ε = 0.1) survives", "0.35", "0.12", "0.04", "0.005"]]) + `<svg viewBox="0 0 420 120" class="ptree" role="img" aria-label="survival probability falling"><line x1="30" y1="105" x2="410" y2="105" stroke="#7a8699"/><line x1="30" y1="105" x2="30" y2="8" stroke="#7a8699"/><polyline fill="none" stroke="#c8492a" stroke-width="3" points="${[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map((n) => `${30 + n * 7.4},${105 - 95 * Math.pow(0.9, n)}`).join(" ")}"/><text x="400" y="98" font-size="12" text-anchor="end" fill="#44516a">examples N →</text><text x="36" y="18" font-size="12" fill="#c8492a">(1 − ε)ᴺ</text></svg>`, "A bad rule's luck runs out fast: the curve falls exponentially.")}
+${K.fig(T(["Examples N", "10", "20", "30", "50"], [["Chance a bad rule (ε = 0.1) survives", "0.35", "0.12", "0.04", "0.005"]]) + `<svg viewBox="0 0 420 120" class="ptree pfig" role="img" aria-label="survival probability falling"><line x1="30" y1="105" x2="410" y2="105" stroke="#7a8699"/><line x1="30" y1="105" x2="30" y2="8" stroke="#7a8699"/><polyline fill="none" stroke="#c8492a" stroke-width="3" points="${[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map((n) => `${30 + n * 7.4},${105 - 95 * Math.pow(0.9, n)}`).join(" ")}"/><text x="400" y="98" font-size="12" text-anchor="end" fill="#44516a">examples N →</text><text x="36" y="18" font-size="12" fill="#c8492a">(1 − ε)ᴺ</text></svg>`, "A bad rule's luck runs out fast: the curve falls exponentially.")}
 <p>The chance shrinks quickly. But there may be many bad rules in the hypothesis space, and only one needs to get lucky to fool us. Requiring that <i>all</i> of them together have at most a δ chance gives the formula.</p>
 <h3>4. The formula</h3>
 <p>${f("N ≥ (1/ε) × [ ln(1/δ) + ln|H| ]")}. Read it: <i>the number of examples must be at least one over epsilon, times the natural log of one over delta plus the natural log of the number of rules</i>. ln is the natural logarithm (the <code>ln</code> key on a calculator).</p>

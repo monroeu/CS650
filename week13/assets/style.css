@@ -489,3 +489,15 @@ ol.mlw li { margin: 3px 0; line-height: 1.45; }
 .grp-l { font-weight: 700; font-size: .9em; margin-bottom: 4px; }
 .grp-c { font-size: .85em; color: #44516a; margin-top: 2px; }
 svg.dots { display: block; }
+/* Chapter 19 shared data card and highlights */
+.tt tr.hi td{background:#fff3c4;font-weight:600}
+.tt tr.trn td{background:#eef5ff}.tt tr.tst td{background:#fff1e6}
+.dc th.in{background:#e3eefc;color:#1d4f91}.dc th.lab{background:#e3f4e8;color:#1c6b3a}.dc td.lab{font-weight:700}
+.dc td.y{color:#1c6b3a}.dc td.n{color:#a53a1f}
+details.datacard{border:1px solid #c9d3e2;border-radius:10px;background:#f8fafc;margin:10px 0 16px;padding:6px 12px}
+details.datacard>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:4px 0}
+details.datacard .tt{font-size:14px}
+.legend{font:13px/1.4 var(--sans);color:#44516a;margin:4px 0 8px}.legend span{display:inline-block;margin-right:14px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.fig-row{display:flex;gap:14px;flex-wrap:wrap}.fig-row>div{flex:1 1 300px}
+.pfig{max-width:560px;width:100%;display:block;margin:0 auto}
